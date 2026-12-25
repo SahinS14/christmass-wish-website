@@ -25,6 +25,8 @@ http.createServer((req, res) => {
     res.writeHead(400).end();
     return;
   }
+  if (pathname === '/api/wishes') { require('./api/wishes')(req, res); return; }
+  if (pathname === '/wishes') pathname = '/wishes.html';
   const file = path.resolve(root, '.' + (pathname === '/' || pathname === '/gifts/demo/christmas' ? '/index.html' : pathname));
   if (!file.startsWith(root + path.sep)) {
     res.writeHead(403).end();

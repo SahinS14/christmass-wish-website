@@ -1,0 +1,26 @@
+#responseFlow[hidden] { display: none }
+#responseFlow {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  padding: 18px; background: rgba(3, 10, 24, .76); backdrop-filter: blur(7px);
+  font-family: Nunito, system-ui, sans-serif;
+}
+.responseSheet {
+  width: min(100%, 440px); max-height: 90dvh; overflow: auto; box-sizing: border-box;
+  border-radius: 24px; padding: 26px 22px; background: linear-gradient(160deg, #f8fbff, #dceafa);
+  color: #172b46; box-shadow: 0 20px 60px #0008, inset 0 0 0 2px white;
+}
+.responseSheet h2 { margin: 0 0 10px; color: #a21e43; font-size: clamp(25px, 6vw, 34px); line-height: 1.15 }
+.responseSheet p { line-height: 1.5 }
+.responseSheet textarea {
+  box-sizing: border-box; width: 100%; min-height: 130px; resize: vertical; padding: 12px;
+  border: 1px solid #9eb5cd; border-radius: 12px; background: #fff; color: #172b46;
+  font: inherit;
+}
+.responseSheet button {
+  border: 0; border-radius: 14px; padding: 12px 18px; font: 800 16px Nunito, system-ui, sans-serif;
+  background: #a21e43; color: white; cursor: pointer;
+}
+.responseSheet button:disabled { opacity: .6; cursor: wait }
+.responseSheet .responseActions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px }
+.responseSheet .secondary { background: #d2e0ef; color: #243d59 }
+#responseError { color: #9b1c38; min-height: 1.4em; margin: 6px 0 }

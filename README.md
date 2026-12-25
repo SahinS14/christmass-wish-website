@@ -16,4 +16,19 @@ Select **Open your gift** to begin. Use the on-screen controls or keyboard to ex
 
 The sample names and letter are in the `__GIFT_CFG__` object at the start of `public/index.html`. The scene and interface are in that same file. Models are in `public/assets/models`.
 
-Source: https://dilsecraft.com/gifts/demo/christmas . Background melody playback is disabled in this local copy.
+Source: https://dilsecraft.com/gifts/demo/christmas . The town plays Joy to the World and the Love Museum plays Perfect. Browsers may require a tap before playing audio.
+
+
+## Wishes and messages
+
+After the Christmas letter, the recipient can save a wish and a message.
+Each step is saved to private Vercel Blob storage in production. Drafts and
+the current step are retained in the browser across refreshes.
+
+Open /wishes on the deployed site to read the inbox. Enter the owner key
+stored in the local .owner-access file. Keep this file private. The matching
+OWNER_VIEW_KEY is configured in Vercel production.
+
+For local development, run npm start. Responses are stored under .data/
+and the same owner key is used. Production requires the connected private
+Blob store and OWNER_VIEW_KEY environment variable.

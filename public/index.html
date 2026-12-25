@@ -195,7 +195,7 @@ body.ks-wait #load i b{display:block;height:100%;width:0;border-radius:6px;backg
     <div class="cbtns">
       <button type="button" class="cbtn cbtn--reply" id="bReply"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#fff" d="M12 21C5 16.5 2 12.6 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.6 1 4.6 2.6C13 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6c0 4-3 7.9-10 12.4z"/></svg><span id="bReplyT">Send a Christmas hug back</span></button>
       <p class="cthanks" id="cThanks" role="status"></p>
-      <button type="button" class="cbtn cbtn--go" id="bCont">Keep exploring the wonderland</button>
+      <button type="button" class="cbtn cbtn--go" id="bCont">Tell me your wish ✨</button>
     </div>
   </div>
 </div>
@@ -919,7 +919,7 @@ function showCard(instant){const el=$('card'),m=$('cMsg');if(zones[0])zones[0].s
  if(instant||msg.length>700||matchMedia('(prefers-reduced-motion: reduce)').matches){m.textContent=msg;return}
  m.textContent='';let i=0;tw=setInterval(()=>{m.textContent=msg.slice(0,++i);if(i>=msg.length)clearInterval(tw)},32)}
 function hideCard(){if($('card').classList.contains('show')&&started)stepNow(museum?2:1);$('card').classList.remove('show');clearInterval(tw);clearTimeout(cardT)}
-$('bCont').addEventListener('click',hideCard);
+$('bCont').addEventListener('click',()=>{hideCard();window.openResponseFlow()});
 $('bLtr').addEventListener('click',()=>{if(started)showCard(true)});
 /* The receiver's answer (buyer gets a "they replied" alert): once per gift. */
 let replied=false;
@@ -1639,5 +1639,24 @@ loop();
 post({type:'ks-ready',slug:SLUG});
 }
 </script>
+<link rel="stylesheet" href="/response.css">
+<div id="responseFlow" role="dialog" aria-modal="true" aria-labelledby="responseTitle" hidden>
+  <div class="responseSheet">
+    <h2 id="responseTitle"></h2>
+    <p id="responseHint"></p>
+    <form id="responseForm">
+      <textarea id="responseText" maxlength="3000" aria-label="Your response" placeholder="Write from your heart…"></textarea>
+      <p id="responseError" role="status"></p>
+      <div class="responseActions">
+        <button id="responseSubmit" type="submit">Save my wish ❤️</button>
+        <button id="responseClose" type="button" class="secondary">Later</button>
+      </div>
+    </form>
+    <div id="responseDone" hidden>
+      <button id="responseFinish" type="button">Keep exploring 🎄</button>
+    </div>
+  </div>
+</div>
+<script src="/response.js"></script>
 </body>
 </html>

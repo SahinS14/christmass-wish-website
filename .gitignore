@@ -4,3 +4,5 @@ node_modules/
 .env
 .env.*
 public/assets/lib images/
+.owner-access
+.data/

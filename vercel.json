@@ -2,6 +2,13 @@
   "framework": null,
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/gifts/demo/christmas", "destination": "/index.html" }
+    {
+      "source": "/gifts/demo/christmas",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/wishes",
+      "destination": "/wishes.html"
+    }
   ]
 }

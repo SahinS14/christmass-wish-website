@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fuku’s wishes · Saxmi</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #101b31; color: #edf3ff; font: 16px/1.5 system-ui, sans-serif }
+main { max-width: 720px; margin: auto; padding: 32px 18px }
+h1 { margin-bottom: 4px }
+p { white-space: pre-wrap; overflow-wrap: anywhere }
+input, button { font: inherit; padding: 10px 14px; border-radius: 10px; border: 1px solid #7186a1 }
+input { width: min(100%, 340px); background: #fff; color: #15233b }
+button { background: #f7c76b; color: #382507; cursor: pointer; font-weight: 700 }
+article { margin: 16px 0; padding: 20px; background: #1d2c46; border-radius: 16px }
+h2 { color: #ffd78b; font-size: 19px; margin-bottom: 4px }
+small { color: #b5c7e0 }
+#error { color: #ffb6c6 }
+</style>
+</head>
+<body>
+<main>
+<h1>Fuku’s wishes 💌</h1>
+<p>Private inbox for Sahin.</p>
+<form id="login">
+<label for="key">Owner access key</label>
+<p><input id="key" type="password" autocomplete="current-password" required></p>
+<button type="submit">Open inbox</button>
+</form>
+<div id="controls" hidden>
+<button id="refresh" type="button">Refresh inbox</button>
+<button id="lock" type="button">Lock inbox</button>
+</div>
+<p id="error" role="status"></p>
+<section id="entries"></section>
+</main>
+<script>
+const form = document.getElementById('login');
+const key = document.getElementById('key');
+const controls = document.getElementById('controls');
+const entries = document.getElementById('entries');
+const error = document.getElementById('error');
+let activeKey = '';
+async function load(value) {
+  error.textContent = '';
+  try {
+    const res = await fetch('/api/wishes', { headers: { Authorization: 'Bearer ' + value }, cache: 'no-store' });
+    if (!res.ok) throw new Error(res.status === 401 ? 'That access key was not accepted.' : 'Inbox unavailable. Try again.');
+    const data = await res.json();
+    activeKey = value;
+    try { sessionStorage.setItem('saxmi-owner-key', value); } catch {}
+    form.hidden = true;
+    controls.hidden = false;
+    entries.replaceChildren();
+    if (!data.responses.length) entries.textContent = 'No wishes saved yet.';
+    for (const item of data.responses) {
+      const card = document.createElement('article');
+      const date = document.createElement('small');
+      date.textContent = new Date(item.createdAt).toLocaleString();
+      card.append(date);
+      for (const [label, value] of [['Wish ✨', item.wish], ['Message 💌', item.message ?? 'Message not submitted yet.']]) {
+        const h = document.createElement('h2'); h.textContent = label;
+        const p = document.createElement('p'); p.textContent = value || '(Left blank)';
+        card.append(h, p);
+      }
+      entries.append(card);
+    }
+  } catch (err) {
+    error.textContent = err.message;
+    try { sessionStorage.removeItem('saxmi-owner-key'); } catch {}
+  }
+}
+form.addEventListener('submit', e => { e.preventDefault(); load(key.value); });
+document.getElementById('refresh').onclick = () => load(activeKey);
+document.getElementById('lock').onclick = () => {
+  activeKey = ''; key.value = ''; entries.replaceChildren(); form.hidden = false; controls.hidden = true;
+  try { sessionStorage.removeItem('saxmi-owner-key'); } catch {}
+};
+try { const saved = sessionStorage.getItem('saxmi-owner-key'); if (saved) load(saved); } catch {}
+</script>
+</body>
+</html>
