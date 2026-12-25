@@ -1,0 +1,80 @@
+#card {
+  background: rgba(15, 9, 17, .52);
+  backdrop-filter: none;
+  padding: 8px;
+}
+#card .sheet {
+  width: min(94vw, 520px, 42dvh);
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #512708;
+  transform: translateY(24px) scale(.94);
+  transition: transform .9s ease;
+}
+#card.show .sheet { transform: none }
+.parchment {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 948 / 1660;
+  background: url('/assets/letter/christmas-scroll.png') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 12px 22px #1c0b07a6);
+}
+.letterViewport {
+  position: absolute;
+  top: 17%; bottom: 14%; left: 20%; right: 20%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #97551c transparent;
+  padding: 2px 3px;
+  color: #482308;
+}
+#card .parchment h2 {
+  color: #72270e;
+  font: 700 clamp(19px, 3.1dvh, 31px)/1.12 'Mountains of Christmas', cursive;
+  margin: 0 0 .65em;
+  text-align: center;
+}
+#card .parchment .msg {
+  color: #482308;
+  font: 700 clamp(13px, 1.85dvh, 17px)/1.48 Georgia, serif;
+  margin: 0 0 .8em;
+  min-height: 0;
+  white-space: pre-wrap;
+}
+#card .parchment .sign {
+  color: #72270e;
+  font: italic 700 clamp(14px, 2dvh, 18px)/1.35 Georgia, serif;
+  opacity: 0;
+  white-space: pre-wrap;
+}
+#card .parchment .sign.inkReady { opacity: 1; transition: opacity .7s }
+.inkWord { opacity: 0 }
+.inkWord.inkReady { animation: inkIn .3s ease forwards }
+@keyframes inkIn {
+  from { opacity: 0; text-shadow: 0 0 7px #ad6e28 }
+  to { opacity: 1; text-shadow: none }
+}
+#card .cbtns {
+  margin: 3px 0 0;
+  gap: 6px;
+  align-items: center;
+}
+#card .cbtn {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+#card:not(.letterComplete) #bReply,
+#card:not(.letterComplete) #bCont,
+#card.letterComplete #skipLetter,
+#card #skipLetter[hidden] { display: none }
+#card .cthanks:empty { display: none }
+@media (prefers-reduced-motion: reduce) {
+  .inkWord.inkReady { animation: none; opacity: 1 }
+  #card .sheet { transition: none }
+}

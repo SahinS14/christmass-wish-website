@@ -168,6 +168,7 @@ body.ks-wait #load i b{display:block;height:100%;width:0;border-radius:6px;backg
 @media (prefers-reduced-motion:reduce){.orn{animation:none}}
 </style>
 <link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/letter.css">
 </head>
 <body class="ks-wait">
 <div id="load" class="ks-loading"><span id="loadT">Building your wonderland…</span><i><b id="loadB"></b></i></div>
@@ -189,10 +190,15 @@ body.ks-wait #load i b{display:block;height:100%;width:0;border-radius:6px;backg
 <div id="musUI"><button class="mbtn alt2" id="musExit">Exit museum</button></div>
 <div id="card" role="dialog" aria-labelledby="cH">
   <div class="sheet">
-    <h2 id="cH"></h2>
-    <p class="msg" id="cMsg"></p>
-    <p class="sign" id="cSign"></p>
+    <div class="parchment">
+      <div class="letterViewport" id="letterViewport">
+        <h2 id="cH"></h2>
+        <p class="msg" id="cMsg"></p>
+        <p class="sign" id="cSign"></p>
+      </div>
+    </div>
     <div class="cbtns">
+      <button type="button" class="cbtn cbtn--go" id="skipLetter">Show full letter</button>
       <button type="button" class="cbtn cbtn--reply" id="bReply"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#fff" d="M12 21C5 16.5 2 12.6 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.6 1 4.6 2.6C13 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6c0 4-3 7.9-10 12.4z"/></svg><span id="bReplyT">Send a Christmas hug back</span></button>
       <p class="cthanks" id="cThanks" role="status"></p>
       <button type="button" class="cbtn cbtn--go" id="bCont">Tell me your wish ✨</button>
@@ -681,7 +687,7 @@ const fpQ=new THREE.Quaternion(),fpE=new THREE.Euler();
 function footprint(p,yaw){fpE.set(-PI/2,0,-yaw,'YXZ');fpE.set(-PI/2,0,0);fpQ.setFromEuler(new THREE.Euler(0,yaw,0)).multiply(new THREE.Quaternion().setFromEuler(fpE));Mt.compose(V(p.x,.035,p.z),fpQ,V(1,1.7,1));fpIM.setMatrixAt(fpI++%300,Mt);fpIM.instanceMatrix.needsUpdate=true}
 
 /* ================= Santa's sleigh (detailed) ================= */
-const sleigh=new THREE.Group();S.add(sleigh);
+const sleigh=new THREE.Group();sleigh.visible=false;S.add(sleigh);
 const lacq=M(0x9e0f1f,{metalness:.35,roughness:.28}),goldR=M(0xe8b54a,{metalness:.9,roughness:.22}),velvet=M(0x0f4d2e,{roughness:.9}),furM=M(0xfbfbf7,{roughness:1}),sRed=M(0xb3121f,{roughness:.75}),bootM=M(0x161616,{roughness:.35,metalness:.2});
 {const sh=new THREE.Shape();sh.moveTo(-1.3,.35);sh.lineTo(1,.35);sh.bezierCurveTo(1.5,.35,1.8,.9,1.65,1.6);sh.bezierCurveTo(1.55,1.95,1.3,1.95,1.25,1.75);sh.bezierCurveTo(1.2,1.5,.95,1.05,.6,1);sh.lineTo(-.55,1);
  sh.bezierCurveTo(-.85,1,-.95,1.7,-1.1,1.9);sh.bezierCurveTo(-1.2,2.1,-1.5,2.05,-1.5,1.75);sh.bezierCurveTo(-1.55,1.3,-1.45,.6,-1.3,.35);
@@ -915,12 +921,36 @@ $('bMus').addEventListener('click',e=>{e.stopPropagation();if(!soundOn){muted=fa
 let capT,tw,cardT;
 function setCap(t){const el=$('cap');el.classList.remove('show');clearTimeout(capT);if(!t)return;capT=setTimeout(()=>{el.textContent=t;el.classList.add('show')},500)}
 /* The letter stays open until they tap the Continue button UNDER it (owner rule: never auto-close, no top arrow). */
-function showCard(instant){const el=$('card'),m=$('cMsg');if(zones[0])zones[0].seen=true;el.classList.add('show');stepNow(3);clearInterval(tw);const msg=cfg.msg;
- if(instant||msg.length>700||matchMedia('(prefers-reduced-motion: reduce)').matches){m.textContent=msg;return}
- m.textContent='';let i=0;tw=setInterval(()=>{m.textContent=msg.slice(0,++i);if(i>=msg.length)clearInterval(tw)},32)}
-function hideCard(){if($('card').classList.contains('show')&&started)stepNow(museum?2:1);$('card').classList.remove('show');clearInterval(tw);clearTimeout(cardT)}
+function finishLetter(){
+ clearTimeout(tw);$('cMsg').textContent=cfg.msg;$('skipLetter').hidden=true;$('card').classList.add('letterComplete');
+ $('cSign').classList.add('inkReady');$('letterViewport').scrollTop=0
+}
+$('skipLetter').addEventListener('click',finishLetter);
+function showCard(instant){
+ if(!explorationComplete())return;
+ const el=$('card'),m=$('cMsg'),view=$('letterViewport'),sign=$('cSign');
+ el.classList.add('show');el.classList.remove('letterComplete');stepNow(3);clearTimeout(tw);const msg=cfg.msg;
+ view.scrollTop=0;sign.classList.remove('inkReady');$('skipLetter').hidden=false;
+ if(instant||matchMedia('(prefers-reduced-motion: reduce)').matches){finishLetter();return}
+ m.replaceChildren();
+ const parts=msg.split(/(\s+)/),words=[];
+ for(const part of parts){if(!part)continue;if(/^\s+$/.test(part))m.append(document.createTextNode(part));
+  else{const span=document.createElement('span');span.className='inkWord';span.textContent=part;m.append(span);words.push(span)}}
+ let i=0,follow=true;
+ view.onwheel=()=>{follow=false};view.ontouchstart=()=>{follow=false};
+ function writeWord(){
+  if(!el.classList.contains('show'))return;
+  if(i>=words.length){$('skipLetter').hidden=true;el.classList.add('letterComplete');sign.classList.add('inkReady');view.onwheel=null;view.ontouchstart=null;view.scrollTop=0;return}
+  const word=words[i++];word.classList.add('inkReady');
+  const bottom=word.offsetTop+word.offsetHeight;
+  if(follow&&bottom>view.scrollTop+view.clientHeight-20)view.scrollTop=bottom-view.clientHeight+28;
+  tw=setTimeout(writeWord,word.textContent.endsWith('.')?150:70)
+ }
+ tw=setTimeout(writeWord,400)
+}
+function hideCard(){$('letterViewport').onscroll=null;if($('card').classList.contains('show')&&started)stepNow(museum?2:1);$('card').classList.remove('show');clearInterval(tw);clearTimeout(cardT)}
 $('bCont').addEventListener('click',()=>{hideCard();window.openResponseFlow()});
-$('bLtr').addEventListener('click',()=>{if(started)showCard(true)});
+$('bLtr').addEventListener('click',()=>{if(!started)return;if(explorationComplete())zones[0].fn();else setCap('Explore the remaining stops to unlock Santa’s letter ✨')});
 /* The receiver's answer (buyer gets a "they replied" alert): once per gift. */
 let replied=false;
 $('bReply').addEventListener('click',()=>{if(replied)return;replied=true;$('bReply').disabled=true;$('bReplyT').textContent='Hug sent';
@@ -965,6 +995,7 @@ let cu=.02,mode='walk',stopI=0,stopT=0,wk=0,ph=0,yaw=0,jump=0,jumpT=0,wave=0,poi
 let ctrl=false,ctrlT=0,rejoin=0,spinT=-1,spd=2,danceT=-1,photoT=-1,photoTaken=false,capReq=false,polT,wasIce=false,iceCd=0,lookYaw=0,lookV=0,lookT=0,camYaw=0,userZoom=1,hp=0,chuffT=0,whistleT=8,zoom=1,loveBulbs=null;const fp=V(),rjFrom=V(),joy={x:0,y:0,on:false},keys={};
 const camLook=V(0,10,0),camWant=V(),lookWant=V();
 const fin={t:-1};
+const museumVisited=new Set(),extraVisited=new Set();
 const gold3=C(0xffd36e),ice3=C(0xbfe8ff),wht=C(0xffffff),smokeC=C(0x39404f),pinkC=C(0xff6b9a);
 const fwPal=[[0xff4060,0xffd040],[0x40c0ff,0xffffff],[0x60ff90,0xffe070],[0xff70e0,0x9070ff],[0xffd36e,0xff8a3c],[0xff6b9a,0xffffff]].map(p=>p.map(C));
 function firework(x=rnd(-60,60),z=rnd(-90,-25),top=rnd(45,72)){const vy=rnd(32,42);rockets.push({sp:glow(0xffe0a0,2,S,x,0,z),vy,top});whistle(top/vy)}
@@ -1210,14 +1241,15 @@ function exitMuseum(instant){if(!museum||(musPend&&!instant))return;musGo(instan
    one by one as they keep walking */
 let jGone=false,walkD=0,lineI=1,sNear=-1,mNear=-1,stopPts=null;
 function freeCaps(){if(!ctrl||fin.t>=0||danceT>=0||photoT>=0)return;
- if(museum){let bi=-1,bd=2.6;tour.forEach((T,i)=>{const d=Math.hypot(T.p.x-fp.x,T.p.z-fp.z);if(d<bd){bd=d;bi=i}});if(bi>=0&&tour[bi].f!==mNear){mNear=tour[bi].f;setCap(capOf(mNear))}return}
+ if(museum){frames.forEach(F=>{if(Math.hypot(F.world.x-fp.x,F.world.z-fp.z)<6.5)museumVisited.add(F.i)});let bi=-1,bd=2.6;tour.forEach((T,i)=>{const d=Math.hypot(T.p.x-fp.x,T.p.z-fp.z);if(d<bd){bd=d;bi=i}});if(bi>=0&&tour[bi].f!==mNear){mNear=tour[bi].f;setCap(capOf(mNear))}return}
+ extras.forEach((E,i)=>{if(Math.hypot(E.x-fp.x,E.z-fp.z)<E.r)extraVisited.add(i)});
  if(!stopPts)stopPts=stops.map(s=>walk.getPointAt(s.u));
  if(sNear>=0&&Math.hypot(stopPts[sNear].x-fp.x,stopPts[sNear].z-fp.z)>12)sNear=-1;
  for(let i=0;i<4;i++){const P=stopPts[i];if(i!==sNear&&Math.hypot(P.x-fp.x,P.z-fp.z)<6){sNear=i;walkD=0;setCap(stops[i].cap());return}}
  if(sNear<0&&walkD>45){walkD=0;setCap(walkCaps()[lineI]);lineI=lineI%4+1}}
 function museumTour(dt){if(mTour>=tour.length){exitMuseum();return}const T=tour[mTour],dx=T.p.x-fp.x,dz=T.p.z-fp.z,L=Math.hypot(dx,dz);
  if(L>.15){fp.x+=dx/L*Math.min(L,1.8*dt);fp.z+=dz/L*Math.min(L,1.8*dt);mMove=Math.atan2(dx,dz);mWait=0}
- else{mMove=null;if(mWait===0)setCap(capOf(T.f));mWait+=dt;if(mWait>4){mTour++;mWait=0}}}
+ else{mMove=null;museumVisited.add(T.f);if(mWait===0)setCap(capOf(T.f));mWait+=dt;if(mWait>4){mTour++;mWait=0}}}
 
 /* ================= Christmas helicopter (heli.glb): flies the couple in, then circles the sky ================= */
 const PAD=V(11,0,72);let heli=null,heliRotor=null,heliTail=null,heliT=-1,introDone=true,heliLanded=false,heliBz=null,chopT=0;
@@ -1375,7 +1407,7 @@ function loop(){requestAnimationFrame(loop);FR++;
  if(museum){if(started&&!ctrl&&danceT<0&&photoT<0)museumTour(dt)}
  else if(started&&introDone&&!ctrl&&danceT<0&&photoT<0){
   if(mode==='walk'){const step=1.9*spd*dt/WL,s=stops[stopI],d=((s.u-cu)%1+1)%1;
-   if(d<=step){cu=s.u;mode='stop';stopT=0;if(s.finale)fin.t=0;else setCap(s.cap())}else cu=(cu+step)%1}
+   if(d<=step){cu=s.u;mode='stop';stopT=0;if(s.finale){if(explorationComplete())fin.t=0;else{mode='walk';stopI=0;setCap('Explore the remaining stops first…')}}else setCap(s.cap())}else cu=(cu+step)%1}
   else{const s=stops[stopI];stopT+=dt;if(stopT>=s.d){if(s.museum)setTimeout(enterMuseum,0);mode='walk';stopI=(stopI+1)%stops.length;setCap(walkCaps()[Math.floor(rnd(1,5))]);if(stopI===stops.length-1)setCap(walkCaps()[4])}}
  }
  const cp=walk.getPointAt(cu),s=stops[stopI];
@@ -1436,6 +1468,7 @@ function loop(){requestAnimationFrame(loop);FR++;
  if(heartAt){const k=t-heartAt;msgSprite.material.opacity=k<2?k/2:k<16?1:Math.max(0,1-(k-16)/3);msgSprite.position.y=17+Math.sin(t)*.3;if(k>19){heartAt=0;msgSprite.material.opacity=0}}
 
  /* ---- Santa's sleigh ---- */
+ sleigh.visible=fin.t>=0;
  if(sState==='fly'){su=(su+dt/70)%1;const p=skyPath.getPointAt(su),q=skyPath.getPointAt((su+.003)%1),bob=Math.sin(t*2.5)*.5;p.y+=bob;q.y+=bob;sleigh.position.copy(p);sleigh.lookAt(q);sleigh.rotateZ(Math.sin(t*1.3)*.08)}
  else if(sState==='down'||sState==='up'){sT=Math.min(sT+dt/(sState==='down'?7:6),1);const e=sState==='down'?1-Math.pow(1-sT,2.2):sT*sT,p=qb(bz,e),q=qb(bz,Math.min(e+.01,1)),dir=q.clone().sub(p);
   if(dir.lengthSq()<1e-6)dir.set(0,0,1);const lvl=sState==='down'?1-e:Math.min(1,e*3);sleigh.position.copy(p);sleigh.lookAt(p.clone().add(V(dir.x,dir.y*lvl,dir.z)));
@@ -1580,26 +1613,47 @@ function perfTick(){const now=performance.now();if(document.hidden||warmQ.length
 /* ================= where to go next ================= */
 const ZN=[['Santa\'s letter','#ff3b55'],['Photo spot','#ffd000'],['Fireworks','#ff8a1f'],['Wish lanterns','#ffb347'],['Shooting stars','#3ea6ff'],['Love Arch dance','#ff4f8f'],['Love Museum','#c27bff']];
 const GZ=zones.slice(0,ZN.length);/* the 8th zone is the museum's exit pad */
-GZ.forEach((Z,i)=>{Z.name=ZN[i][0];Z.css=ZN[i][1];Z.seen=false;const f=Z.fn;Z.fn=function(){Z.seen=true;guideT=0;return f.apply(this,arguments)}});
+const extras=[
+ {x:0,z:0,r:15,name:'The Grand Tree',css:'#ffd36b'},
+ {x:40,z:26,r:15,name:'Frozen Lake',css:'#9bdcff'},
+ {x:-54,z:-22,r:13,name:'Ferris wheel',css:'#ff7ad9'}
+];
+function explorationComplete(){
+ return GZ.slice(1).every(Z=>Z.seen)&&extraVisited.size===extras.length&&museumVisited.size===frames.length
+}
+function remainingStops(){
+ const stopsLeft=GZ.slice(1).filter((Z,i)=>!Z.seen||(i===5&&museumVisited.size<frames.length));
+ return stopsLeft.concat(extras.filter((E,i)=>!extraVisited.has(i)))
+}
+GZ.forEach((Z,i)=>{Z.name=ZN[i][0];Z.css=ZN[i][1];Z.seen=false;const f=Z.fn;Z.fn=function(){
+ if(i===0&&!explorationComplete()){Z.cd=2;setCap('Explore the remaining stops and museum photos to unlock Santa ✨');guideT=0;return}
+ Z.seen=true;guideT=0;return f.apply(this,arguments)
+}});
 const STOPN=['the Christmas tree','the penguin pond','the Ice Palace','the carousel','Santa'];
 let guideT=0,gLast='';
 function guideSet(on,k,t,n,col,ang){const g=$('guide');g.classList.toggle('on',on);if(!on)return;const key=k+'|'+t+'|'+n+'|'+col;
  if(key!==gLast){gLast=key;$('gK').textContent=k;$('gT').textContent=t;$('gN').textContent=n;$('gArr').style.setProperty('--gc',col)}
  $('gArr').classList.toggle('dot',ang==null);if(ang!=null)$('gArr').firstChild.style.transform='rotate('+ang+'rad)'}
 function guideUpdate(dt){guideT-=dt;if(guideT>0)return;guideT=.2;
- const seen=GZ.filter(Z=>Z.seen).length,n=seen+'/'+GZ.length,card=$('card').classList.contains('show');
+ const count=GZ.slice(1).filter(Z=>Z.seen).length+extraVisited.size;
+ const n=count+'/'+(GZ.length-1+extras.length)+' stops · '+museumVisited.size+'/'+frames.length+' photos';
+ const card=$('card').classList.contains('show');
  if(!started||!introDone||card||fin.t>=0||$('polar').classList.contains('show'))return guideSet(false);
- if(museum)return guideSet(true,'Love Museum','Stand at each photo, then tap Exit museum',n,'#c27bff',null);
- if(!ctrl){const s=mode==='stop'?STOPN[stopI]:STOPN[stopI%STOPN.length];
-  return guideSet(true,'Sit back, or move the joystick to explore',(mode==='stop'?'Now at ':'Next stop: ')+s,n,'#ffd36b',null)}
- const p=couple.position;let best=null,bd=1e9;
- GZ.forEach((Z,i)=>{if(Z.seen||(i===0&&seen<GZ.length-1))return;const d=Math.hypot(Z.x-p.x,Z.z-p.z);if(d<bd){bd=d;best=Z}});
- if(!best){const r=GZ[0];if(!r.seen){best=r;bd=Math.hypot(r.x-p.x,r.z-p.z)}}
- if(!best)return guideSet(true,'You found everything','Walk anywhere, or tap the heart to dance',n,'#7ee0a0',null);
+ if(museum){
+  const target=tour.filter(T=>!museumVisited.has(T.f)).sort((a,b)=>a.p.distanceToSquared(fp)-b.p.distanceToSquared(fp))[0];
+  if(!target)return guideSet(true,'Love Museum','All photos visited. Exit museum to continue.',n,'#c27bff',null);
+  const fx=camLook.x-cam.position.x,fz=camLook.z-cam.position.z,dx=target.p.x-cam.position.x,dz=target.p.z-cam.position.z;
+  return guideSet(true,'Visit the remaining photos',capOf(target.f),n,'#c27bff',-(Math.atan2(dx,dz)-Math.atan2(fx,fz)))
+ }
+ const p=couple.position;const targets=explorationComplete()?[GZ[0]]:remainingStops();
+ let best=null,bd=Infinity;
+ targets.forEach(Z=>{const d=Math.hypot(Z.x-p.x,Z.z-p.z);if(d<bd){bd=d;best=Z}});
+ if(!best)return guideSet(true,'Explore the town','Keep walking to finish the stops.',n,'#ffd36b',null);
  const fx=camLook.x-cam.position.x,fz=camLook.z-cam.position.z,dx=best.x-cam.position.x,dz=best.z-cam.position.z;
  const ang=-(Math.atan2(dx,dz)-Math.atan2(fx,fz));
- guideSet(true,best===GZ[0]?'Last one: walk into the red circle':'Follow the arrow to the glowing circle',best.name+' · '+Math.max(1,Math.round(bd))+' m',n,best.css,ang)}
-
+ return guideSet(true,best===GZ[0]?'Santa is ready! Follow the red circle':'Explore the next stop',
+  best.name+' · '+Math.max(1,Math.round(bd))+' m',n,best.css,ang)
+}
 /* ================= DilSeCraft builder hooks =================
    __ksStep(n): 0 cover, 1 the walk, 2 Love Museum, 3 Santa's finale + the letter. The builder calls it
    after every live edit too, so the same step again only repaints. */
@@ -1610,11 +1664,11 @@ function resetPlay(){openTok++;musTok++;musPend=false;heliT=-1;heliLanded=false;
  if(sState!=='fly'){sState='fly';sT=0}$('polar').classList.remove('show');if(museum)exitMuseum(true)}
 function openNow(){if(started)return;$('intro').classList.add('gone');document.body.classList.add('play');started=true;cover.visible=false;covLight.visible=false;
  heliT=-1;heliLanded=false;introDone=true;couple.visible=true;if(heliSteps)heliSteps.visible=false;$('bMus').hidden=false}
-function toCover(){resetPlay();started=false;document.body.classList.remove('play','museum');cover.visible=true;covLight.visible=true;covOpenT=-1;covLid.rotation.x=0;covLid.position.y=1.6;
+function toCover(){resetPlay();museumVisited.clear();extraVisited.clear();GZ.forEach(Z=>Z.seen=false);started=false;document.body.classList.remove('play','museum');cover.visible=true;covLight.visible=true;covOpenT=-1;covLid.rotation.x=0;covLid.position.y=1.6;
  $('intro').classList.remove('gone');$('bOpen').disabled=false;stopI=0;cu=.02;mode='walk';setCap('');FR=0}
 function toWalk(){openNow();resetPlay();stopI=0;cu=(stops[0].u-.03+1)%1;mode='walk';couple.position.copy(walk.getPointAt(cu));camNear();setCap(walkCaps()[0])}
 function toMuseum(){openNow();resetPlay();enterMuseum(true)}
-function toLetter(){openNow();resetPlay();stopI=4;cu=stops[4].u;mode='stop';stopT=0;couple.position.copy(walk.getPointAt(cu));camNear();fin.t=0;showCard(true)}
+function toLetter(){if(!explorationComplete()){toWalk();return}openNow();resetPlay();stopI=4;cu=stops[4].u;mode='stop';stopT=0;couple.position.copy(walk.getPointAt(cu));camNear();fin.t=0;showCard(true)}
 window.__ksStep=function(n){n=Math.max(0,Math.min(3,parseInt(n,10)||0));if(n===curStep&&(n===0)!==started)return;
  [toCover,toWalk,toMuseum,toLetter][n]();curStep=-1;stepNow(n)};
 function repaint(){paintWords();drawMsg();drawNames();signs.forEach(drawSign);drawMusTitle();drawCoverSign();frames.forEach(F=>F.drawPlate());loadPhotos();syncSong();
