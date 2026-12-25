@@ -923,7 +923,7 @@ function setCap(t){const el=$('cap');el.classList.remove('show');clearTimeout(ca
 /* The letter stays open until they tap the Continue button UNDER it (owner rule: never auto-close, no top arrow). */
 function finishLetter(){
  clearTimeout(tw);$('cMsg').textContent=cfg.msg;$('skipLetter').hidden=true;$('card').classList.add('letterComplete');
- $('cSign').classList.add('inkReady');$('letterViewport').scrollTop=0
+ $('cSign').classList.add('inkReady');
 }
 $('skipLetter').addEventListener('click',finishLetter);
 function showCard(instant){
@@ -936,14 +936,11 @@ function showCard(instant){
  const parts=msg.split(/(\s+)/),words=[];
  for(const part of parts){if(!part)continue;if(/^\s+$/.test(part))m.append(document.createTextNode(part));
   else{const span=document.createElement('span');span.className='inkWord';span.textContent=part;m.append(span);words.push(span)}}
- let i=0,follow=true;
- view.onwheel=()=>{follow=false};view.ontouchstart=()=>{follow=false};
+ let i=0;
  function writeWord(){
   if(!el.classList.contains('show'))return;
-  if(i>=words.length){$('skipLetter').hidden=true;el.classList.add('letterComplete');sign.classList.add('inkReady');view.onwheel=null;view.ontouchstart=null;view.scrollTop=0;return}
+  if(i>=words.length){$('skipLetter').hidden=true;el.classList.add('letterComplete');sign.classList.add('inkReady');return}
   const word=words[i++];word.classList.add('inkReady');
-  const bottom=word.offsetTop+word.offsetHeight;
-  if(follow&&bottom>view.scrollTop+view.clientHeight-20)view.scrollTop=bottom-view.clientHeight+28;
   tw=setTimeout(writeWord,word.textContent.endsWith('.')?150:70)
  }
  tw=setTimeout(writeWord,400)
@@ -1683,6 +1680,13 @@ addEventListener('message',e=>{const m=e.data;if(!m||typeof m!=='object')return;
 /* phones may hold it either way (owner, 2026-12-21): no "turn sideways" screen any more */
 syncSong();
 loop();
+if((location.hostname==='localhost'||location.hostname==='127.0.0.1')&&new URLSearchParams(location.search).get('preview')==='letter'){
+ const previewLetter=()=>{
+  openNow();GZ.slice(1).forEach(Z=>Z.seen=true);frames.forEach(F=>museumVisited.add(F.i));
+  camNear();showCard()
+ };
+ if(document.readyState==='complete')previewLetter();else addEventListener('load',previewLetter,{once:true})
+}
 post({type:'ks-ready',slug:SLUG});
 }
 </script>

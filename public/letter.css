@@ -4,7 +4,7 @@
   padding: 8px;
 }
 #card .sheet {
-  width: min(94vw, 520px, 42dvh);
+  width: min(96vw, 560px, 49dvh);
   max-height: none;
   overflow: visible;
   padding: 0;
@@ -25,12 +25,16 @@
 }
 .letterViewport {
   position: absolute;
-  top: 17%; bottom: 14%; left: 20%; right: 20%;
+  top: 18%; bottom: 16%; left: 23%; right: 23%;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #97551c transparent;
-  padding: 2px 3px;
+  padding: 4px 8px 10px 4px;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   color: #482308;
 }
 #card .parchment h2 {
