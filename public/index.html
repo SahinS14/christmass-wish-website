@@ -995,7 +995,7 @@ let cu=.02,mode='walk',stopI=0,stopT=0,wk=0,ph=0,yaw=0,jump=0,jumpT=0,wave=0,poi
 let ctrl=false,ctrlT=0,rejoin=0,spinT=-1,spd=2,danceT=-1,photoT=-1,photoTaken=false,capReq=false,polT,wasIce=false,iceCd=0,lookYaw=0,lookV=0,lookT=0,camYaw=0,userZoom=1,hp=0,chuffT=0,whistleT=8,zoom=1,loveBulbs=null;const fp=V(),rjFrom=V(),joy={x:0,y:0,on:false},keys={};
 const camLook=V(0,10,0),camWant=V(),lookWant=V();
 const fin={t:-1};
-const museumVisited=new Set(),extraVisited=new Set();
+const museumVisited=new Set();
 const gold3=C(0xffd36e),ice3=C(0xbfe8ff),wht=C(0xffffff),smokeC=C(0x39404f),pinkC=C(0xff6b9a);
 const fwPal=[[0xff4060,0xffd040],[0x40c0ff,0xffffff],[0x60ff90,0xffe070],[0xff70e0,0x9070ff],[0xffd36e,0xff8a3c],[0xff6b9a,0xffffff]].map(p=>p.map(C));
 function firework(x=rnd(-60,60),z=rnd(-90,-25),top=rnd(45,72)){const vy=rnd(32,42);rockets.push({sp:glow(0xffe0a0,2,S,x,0,z),vy,top});whistle(top/vy)}
@@ -1242,7 +1242,6 @@ function exitMuseum(instant){if(!museum||(musPend&&!instant))return;musGo(instan
 let jGone=false,walkD=0,lineI=1,sNear=-1,mNear=-1,stopPts=null;
 function freeCaps(){if(!ctrl||fin.t>=0||danceT>=0||photoT>=0)return;
  if(museum){frames.forEach(F=>{if(Math.hypot(F.world.x-fp.x,F.world.z-fp.z)<6.5)museumVisited.add(F.i)});let bi=-1,bd=2.6;tour.forEach((T,i)=>{const d=Math.hypot(T.p.x-fp.x,T.p.z-fp.z);if(d<bd){bd=d;bi=i}});if(bi>=0&&tour[bi].f!==mNear){mNear=tour[bi].f;setCap(capOf(mNear))}return}
- extras.forEach((E,i)=>{if(Math.hypot(E.x-fp.x,E.z-fp.z)<E.r)extraVisited.add(i)});
  if(!stopPts)stopPts=stops.map(s=>walk.getPointAt(s.u));
  if(sNear>=0&&Math.hypot(stopPts[sNear].x-fp.x,stopPts[sNear].z-fp.z)>12)sNear=-1;
  for(let i=0;i<4;i++){const P=stopPts[i];if(i!==sNear&&Math.hypot(P.x-fp.x,P.z-fp.z)<6){sNear=i;walkD=0;setCap(stops[i].cap());return}}
@@ -1613,17 +1612,11 @@ function perfTick(){const now=performance.now();if(document.hidden||warmQ.length
 /* ================= where to go next ================= */
 const ZN=[['Santa\'s letter','#ff3b55'],['Photo spot','#ffd000'],['Fireworks','#ff8a1f'],['Wish lanterns','#ffb347'],['Shooting stars','#3ea6ff'],['Love Arch dance','#ff4f8f'],['Love Museum','#c27bff']];
 const GZ=zones.slice(0,ZN.length);/* the 8th zone is the museum's exit pad */
-const extras=[
- {x:0,z:0,r:15,name:'The Grand Tree',css:'#ffd36b'},
- {x:40,z:26,r:15,name:'Frozen Lake',css:'#9bdcff'},
- {x:-54,z:-22,r:13,name:'Ferris wheel',css:'#ff7ad9'}
-];
 function explorationComplete(){
- return GZ.slice(1).every(Z=>Z.seen)&&extraVisited.size===extras.length&&museumVisited.size===frames.length
+ return GZ.slice(1).every(Z=>Z.seen)&&museumVisited.size===frames.length
 }
 function remainingStops(){
- const stopsLeft=GZ.slice(1).filter((Z,i)=>!Z.seen||(i===5&&museumVisited.size<frames.length));
- return stopsLeft.concat(extras.filter((E,i)=>!extraVisited.has(i)))
+ return GZ.slice(1).filter((Z,i)=>!Z.seen||(i===5&&museumVisited.size<frames.length))
 }
 GZ.forEach((Z,i)=>{Z.name=ZN[i][0];Z.css=ZN[i][1];Z.seen=false;const f=Z.fn;Z.fn=function(){
  if(i===0&&!explorationComplete()){Z.cd=2;setCap('Explore the remaining stops and museum photos to unlock Santa ✨');guideT=0;return}
@@ -1635,8 +1628,8 @@ function guideSet(on,k,t,n,col,ang){const g=$('guide');g.classList.toggle('on',o
  if(key!==gLast){gLast=key;$('gK').textContent=k;$('gT').textContent=t;$('gN').textContent=n;$('gArr').style.setProperty('--gc',col)}
  $('gArr').classList.toggle('dot',ang==null);if(ang!=null)$('gArr').firstChild.style.transform='rotate('+ang+'rad)'}
 function guideUpdate(dt){guideT-=dt;if(guideT>0)return;guideT=.2;
- const count=GZ.slice(1).filter(Z=>Z.seen).length+extraVisited.size;
- const n=count+'/'+(GZ.length-1+extras.length)+' stops · '+museumVisited.size+'/'+frames.length+' photos';
+ const count=GZ.filter(Z=>Z.seen).length;
+ const n=count+'/'+GZ.length+' stops · '+museumVisited.size+'/'+frames.length+' photos';
  const card=$('card').classList.contains('show');
  if(!started||!introDone||card||fin.t>=0||$('polar').classList.contains('show'))return guideSet(false);
  if(museum){
@@ -1664,7 +1657,7 @@ function resetPlay(){openTok++;musTok++;musPend=false;heliT=-1;heliLanded=false;
  if(sState!=='fly'){sState='fly';sT=0}$('polar').classList.remove('show');if(museum)exitMuseum(true)}
 function openNow(){if(started)return;$('intro').classList.add('gone');document.body.classList.add('play');started=true;cover.visible=false;covLight.visible=false;
  heliT=-1;heliLanded=false;introDone=true;couple.visible=true;if(heliSteps)heliSteps.visible=false;$('bMus').hidden=false}
-function toCover(){resetPlay();museumVisited.clear();extraVisited.clear();GZ.forEach(Z=>Z.seen=false);started=false;document.body.classList.remove('play','museum');cover.visible=true;covLight.visible=true;covOpenT=-1;covLid.rotation.x=0;covLid.position.y=1.6;
+function toCover(){resetPlay();museumVisited.clear();GZ.forEach(Z=>Z.seen=false);started=false;document.body.classList.remove('play','museum');cover.visible=true;covLight.visible=true;covOpenT=-1;covLid.rotation.x=0;covLid.position.y=1.6;
  $('intro').classList.remove('gone');$('bOpen').disabled=false;stopI=0;cu=.02;mode='walk';setCap('');FR=0}
 function toWalk(){openNow();resetPlay();stopI=0;cu=(stops[0].u-.03+1)%1;mode='walk';couple.position.copy(walk.getPointAt(cu));camNear();setCap(walkCaps()[0])}
 function toMuseum(){openNow();resetPlay();enterMuseum(true)}
