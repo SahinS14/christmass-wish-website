@@ -12,6 +12,7 @@ const types = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.glb': 'model/gltf-binary',
+  '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
   '.ttf': 'font/ttf'
 };
