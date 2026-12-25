@@ -1,4 +1,4 @@
-# Christmas Wonderland
+# Saxmi
 
 Local recreation of the DilSeCraft Christmas demo. The scene uses the original publicly served 3D models, animation clips, voice clips, and Three.js libraries, stored under `public/`.
 

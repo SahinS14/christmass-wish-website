@@ -1,5 +1,5 @@
 {
-  "name": "christmas-wonderland-local",
+  "name": "saxmi",
   "private": true,
   "scripts": {
     "start": "node server.js"
